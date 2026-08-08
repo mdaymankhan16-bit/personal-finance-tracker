@@ -1,0 +1,17 @@
+# python
+__pycache__/
+*.pyc
+
+# virtual environment
+.venv/
+venv/
+
+# macOS
+.DS_store
+
+# Personal Finance Data
+data/transcation.csv
+
+# IDE
+.vscode/
+.idea/
