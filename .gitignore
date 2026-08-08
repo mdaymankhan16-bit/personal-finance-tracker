@@ -9,8 +9,8 @@ venv/
 # macOS
 .DS_store
 
-# Personal Finance Data
-data/transcation.csv
+# Personal Financaial data
+data/transactions.csv
 
 # IDE
 .vscode/
