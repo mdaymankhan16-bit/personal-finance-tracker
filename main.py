@@ -1,5 +1,5 @@
 import tkinter as tk
-from tkinter import ttk, messagebox, simpledialog, filedialog
+from tkinter import ttk, messagebox, filedialog
 from datetime import datetime
 import csv
 import os
@@ -18,28 +18,30 @@ DATA_FILE = os.path.join(DATA_FOLDER, "transactions.csv")
 BUDGET_FILE = os.path.join(DATA_FOLDER, "budget.txt")
 
 CATEGORIES = [
-    "Food",
-    "Transport",
-    "Shopping",
-    "Bills",
-    "Entertainment",
-    "Education",
-    "Health",
-    "Travel",
-    "Rent",
-    "Salary",
-    "Freelance",
-    "Investment",
-    "Other"
+"Food",
+"Transport",
+"Shopping",
+"Bills",
+"Entertainment",
+"Education",
+"Health",
+"Travel",
+"Rent",
+"Salary",
+"Freelance",
+"Investment",
+"Bike",
+"Car",
+"Other"
 ]
 
 CSV_HEADERS = [
-    "id",
-    "date",
-    "type",
-    "category",
-    "description",
-    "amount"
+"id",
+"date",
+"type",
+"category",
+"description",
+"amount"
 ]
 
 
@@ -48,118 +50,167 @@ CSV_HEADERS = [
 # ============================================================
 
 def ensure_data_folder():
-    """Create the data folder and CSV file if they don't exist."""
+        """Create the data folder and CSV file if they don't exist."""
 
-    if not os.path.exists(DATA_FOLDER):
-        os.makedirs(DATA_FOLDER)
+        os.makedirs(DATA_FOLDER, exist_ok=True)
 
-    if not os.path.exists(DATA_FILE):
-        with open(DATA_FILE, "w", newline="", encoding="utf-8") as file:
-            writer = csv.DictWriter(file, fieldnames=CSV_HEADERS)
-            writer.writeheader()
+        if not os.path.exists(DATA_FILE):
+            with open(DATA_FILE, "w", newline="", encoding="utf-8") as file:
+                writer = csv.DictWriter(
+                    file,
+                    fieldnames=CSV_HEADERS
+                )
+                writer.writeheader()
 
 
 def load_transactions():
-    """Load all transactions from CSV."""
+        """Load all transactions from CSV."""
 
-    ensure_data_folder()
+        ensure_data_folder()
 
-    transactions = []
+        transactions = []
 
-    try:
-        with open(DATA_FILE, "r", newline="", encoding="utf-8") as file:
-            reader = csv.DictReader(file)
+        try:
+            with open(
+                DATA_FILE,
+                "r",
+                newline="",
+                encoding="utf-8"
+            ) as file:
 
-            for row in reader:
-                transactions.append(row)
+                reader = csv.DictReader(file)
 
-    except FileNotFoundError:
-        pass
+                for row in reader:
+                    if all(field in row for field in CSV_HEADERS):
+                        transactions.append(row)
 
-    return transactions
+        except (FileNotFoundError, OSError):
+            pass
+
+        return transactions
 
 
 def save_transactions(transactions):
-    """Save transactions to CSV."""
+        """Save transactions to CSV."""
 
-    ensure_data_folder()
+        ensure_data_folder()
 
-    with open(DATA_FILE, "w", newline="", encoding="utf-8") as file:
-        writer = csv.DictWriter(file, fieldnames=CSV_HEADERS)
-        writer.writeheader()
-        writer.writerows(transactions)
+        with open(
+            DATA_FILE,
+            "w",
+            newline="",
+            encoding="utf-8"
+        ) as file:
+
+            writer = csv.DictWriter(
+                file,
+                fieldnames=CSV_HEADERS
+            )
+
+            writer.writeheader()
+            writer.writerows(transactions)
 
 
 def load_budget():
-    """Load the monthly budget from file."""
+        """Load the monthly budget from file."""
 
-    ensure_data_folder()
+        ensure_data_folder()
 
-    if not os.path.exists(BUDGET_FILE):
-        return 0.0
+        if not os.path.exists(BUDGET_FILE):
+            return 0.0
 
-    try:
-        with open(BUDGET_FILE, "r", encoding="utf-8") as file:
-            value = file.read().strip()
+        try:
+            with open(
+                BUDGET_FILE,
+                "r",
+                encoding="utf-8"
+            ) as file:
 
-            if not value:
-                return 0.0
+                value = file.read().strip()
 
-            return float(value)
+                if not value:
+                    return 0.0
 
-    except (ValueError, OSError):
-        return 0.0
+                return float(value)
+
+        except (ValueError, OSError):
+            return 0.0
 
 
 def save_budget(amount):
-    """Save the monthly budget to file."""
+        """Save the monthly budget to file."""
 
-    ensure_data_folder()
+        ensure_data_folder()
 
-    with open(BUDGET_FILE, "w", encoding="utf-8") as file:
-        file.write(str(amount))
+        with open(
+            BUDGET_FILE,
+            "w",
+            encoding="utf-8"
+        ) as file:
+
+            file.write(str(amount))
 
 
 def generate_id(transactions):
-    """Generate a unique transaction ID."""
+        """Generate a unique transaction ID."""
 
-    if not transactions:
-        return "1"
+        if not transactions:
+            return "1"
 
-    ids = []
+        ids = []
 
-    for transaction in transactions:
-        try:
-            ids.append(int(transaction["id"]))
-        except (ValueError, KeyError):
-            pass
+        for transaction in transactions:
 
-    return str(max(ids, default=0) + 1)
+            try:
+                ids.append(
+                    int(transaction.get("id", 0))
+                )
+
+            except (ValueError, TypeError):
+                pass
+
+        return str(
+            max(ids, default=0) + 1
+        )
 
 
-# ============================================================
-# MAIN APPLICATION
-# ============================================================
+        # ============================================================
+        # MAIN APPLICATION
+        # ============================================================
 
 class FinanceTracker:
 
     def __init__(self, root):
 
         self.root = root
+
         self.root.title(APP_TITLE)
-        self.root.geometry("1200x750")
-        self.root.minsize(1000, 650)
+
+        self.root.geometry("1200x900")
+
+        self.root.minsize(
+            1100,
+            800
+        )
 
         self.transactions = load_transactions()
+
         self.budget_value = load_budget()
 
         self.setup_style()
+
         self.create_header()
+
         self.create_dashboard()
+
         self.create_budget_section()
+
         self.create_input_section()
+
         self.create_filter_section()
+
         self.create_transaction_table()
+
         self.create_insights_section()
 
         self.refresh_all()
@@ -174,6 +225,7 @@ class FinanceTracker:
 
         try:
             style.theme_use("clam")
+
         except tk.TclError:
             pass
 
@@ -211,7 +263,10 @@ class FinanceTracker:
             height=70
         )
 
-        header.pack(fill="x")
+        header.pack(
+            fill="x"
+        )
+
         header.pack_propagate(False)
 
         title = tk.Label(
@@ -222,7 +277,11 @@ class FinanceTracker:
             bg="#1f2937"
         )
 
-        title.pack(side="left", padx=25, pady=15)
+        title.pack(
+            side="left",
+            padx=25,
+            pady=15
+        )
 
         subtitle = tk.Label(
             header,
@@ -232,7 +291,10 @@ class FinanceTracker:
             bg="#1f2937"
         )
 
-        subtitle.pack(side="right", padx=25)
+        subtitle.pack(
+            side="right",
+            padx=25
+        )
 
     # ========================================================
     # DASHBOARD
@@ -240,8 +302,15 @@ class FinanceTracker:
 
     def create_dashboard(self):
 
-        dashboard = tk.Frame(self.root)
-        dashboard.pack(fill="x", padx=20, pady=15)
+        dashboard = tk.Frame(
+            self.root
+        )
+
+        dashboard.pack(
+            fill="x",
+            padx=20,
+            pady=15
+        )
 
         self.income_card = self.create_card(
             dashboard,
@@ -267,57 +336,56 @@ class FinanceTracker:
             "0"
         )
 
-        self.income_card.pack(
-            side="left",
-            expand=True,
-            fill="both",
-            padx=5
-        )
+        for card in (
+            self.income_card,
+            self.expense_card,
+            self.savings_card,
+            self.transaction_card
+        ):
 
-        self.expense_card.pack(
-            side="left",
-            expand=True,
-            fill="both",
-            padx=5
-        )
+            card.pack(
+                side="left",
+                expand=True,
+                fill="both",
+                padx=5
+            )
 
-        self.savings_card.pack(
-            side="left",
-            expand=True,
-            fill="both",
-            padx=5
-        )
+    def create_card(
+        self,
+        parent,
+        title,
+        value
+        ):
 
-        self.transaction_card.pack(
-            side="left",
-            expand=True,
-            fill="both",
-            padx=5
+        card = ttk.Frame(
+            parent,
+            padding=15
         )
-
-    def create_card(self, parent, title, value):
-        card = ttk.Frame(parent, padding=15)
 
         title_label = ttk.Label(
             card,
             text=title,
             font=("Arial", 11)
-    )
+        )
+
         title_label.pack()
 
         value_label = ttk.Label(
             card,
             text=value,
             font=("Arial", 20, "bold")
-    )
-        value_label.pack(pady=(5, 0))
+        )
 
-        # Store labels inside the card
+        value_label.pack(
+            pady=(5, 0)
+        )
+
         card.title_label = title_label
+
         card.value_label = value_label
 
         return card
-    
+
     # ========================================================
     # BUDGET SECTION
     # ========================================================
@@ -338,7 +406,6 @@ class FinanceTracker:
             pady=5
         )
 
-        # Budget input
         tk.Label(
             container,
             text="Budget (₹)"
@@ -365,20 +432,16 @@ class FinanceTracker:
             str(self.budget_value)
         )
 
-        # Set budget button
-        budget_button = ttk.Button(
+        ttk.Button(
             container,
             text="Set Budget",
             command=self.set_budget
-        )
-
-        budget_button.grid(
+        ).grid(
             row=0,
             column=2,
             padx=10
         )
 
-        # Current budget
         tk.Label(
             container,
             text="Budget:"
@@ -400,7 +463,6 @@ class FinanceTracker:
             padx=10
         )
 
-        # Spent
         tk.Label(
             container,
             text="Spent:"
@@ -422,7 +484,6 @@ class FinanceTracker:
             padx=10
         )
 
-        # Remaining
         tk.Label(
             container,
             text="Remaining:"
@@ -444,7 +505,6 @@ class FinanceTracker:
             padx=10
         )
 
-        # Usage percentage
         tk.Label(
             container,
             text="Usage:"
@@ -465,7 +525,7 @@ class FinanceTracker:
             column=10,
             padx=10
         )
-        # Budget Progress Bar
+
         self.budget_progress = ttk.Progressbar(
             container,
             orient="horizontal",
@@ -485,201 +545,312 @@ class FinanceTracker:
     def set_budget(self):
         """Set or update the monthly budget."""
 
-        budget = simpledialog.askfloat(        
-            "Set Budget",
-            "Enter your monthly budget:",
-            minvalue=0
-    )
+        budget = self.budget_entry.get().strip()
 
-        if budget is not None:
-            self.budget_value = budget
-            save_budget(budget)
-            self.refresh_budget()
-            messagebox.showinfo(
-            "Budget Updated",
-            f"Monthly budget set to ₹{budget:,.2f}"
-        )    
+        try:
 
-    # ============================================================
+            budget_value = float(
+                budget
+            )
+
+            if budget_value <= 0:
+                raise ValueError
+
+        except ValueError:
+
+            messagebox.showerror(
+                "Invalid Budget",
+                "Please enter a valid positive budget amount."
+            )
+
+            return
+
+        save_budget(
+            budget_value
+        )
+
+        self.budget_value = budget_value
+
+        self.refresh_budget()
+
+        self.refresh_insights()
+
+        messagebox.showinfo(
+            "Budget Saved",
+            f"Monthly budget saved successfully:\n"
+            f"₹{budget_value:,.2f}"
+        )
+
+    # ========================================================
     # FINANCIAL INSIGHTS
-    # ============================================================
+    # ========================================================
 
     def create_insights_section(self):
+
+        # ==========================================
+        # FINANCIAL INSIGHTS
+        # ==========================================
+
         self.insights_frame = ttk.LabelFrame(
-        self.root,
-        text="Financial Insights",
-        padding=15
-    )
+            self.root,
+            text="Financial Insights",
+            padding=10
+        )
 
         self.insights_frame.pack(
-        fill="x",
-        padx=20,
-        pady=10,
-        ipadx=10,
-    )
-        
-    # Top Spending Category
+            fill="x",
+            padx=20,
+            pady=8
+        )
+
+        # Main layout:
+        # Left  = financial statistics
+        # Right = financial health
+
+        self.insights_frame.columnconfigure(0, weight=3)
+        self.insights_frame.columnconfigure(1, weight=2)
+
+        # ==========================================
+        # LEFT SIDE - FINANCIAL STATISTICS
+        # ==========================================
+
+        stats_frame = ttk.Frame(
+            self.insights_frame
+        )
+
+        stats_frame.grid(
+            row=0,
+            column=0,
+            padx=(5, 15),
+            pady=5,
+            sticky="nsew"
+        )
+
+        # Four columns
+        for column in range(4):
+            stats_frame.columnconfigure(
+                column,
+                weight=1
+            )
+
+        # ------------------------------------------
+        # Top Spending Category
+        # ------------------------------------------
+
         ttk.Label(
-        self.insights_frame,
-        text="Top Spending Category:"
-    ).grid(
-        row=0,
-        column=0,
-        padx=10,
-        pady=8,
-        sticky="w"
-    )
+            stats_frame,
+            text="Top Spending Category:",
+            font=("Arial", 10, "bold")
+        ).grid(
+            row=0,
+            column=0,
+            padx=8,
+            pady=6,
+            sticky="w"
+        )
 
         self.top_category_label = ttk.Label(
-        self.insights_frame,
-        text="No data"
-    )
+            stats_frame,
+            text="No data"
+        )
 
         self.top_category_label.grid(
-        row=0,
-        column=1,
-        padx=10,
-        pady=8,
-        sticky="w"
-    )
+            row=0,
+            column=1,
+            padx=8,
+            pady=6,
+            sticky="w"
+        )
 
-    # Top Category Amount
+        # ------------------------------------------
+        # Amount Spent
+        # ------------------------------------------
+
         ttk.Label(
-        self.insights_frame,
-        text="Amount Spent:"
-    ).grid(
-        row=0,
-        column=2,
-        padx=10,
-        pady=8,
-        sticky="w"
-    )
+            stats_frame,
+            text="Amount Spent:",
+            font=("Arial", 10, "bold")
+        ).grid(
+            row=0,
+            column=2,
+            padx=8,
+            pady=6,
+            sticky="w"
+        )
 
         self.top_category_amount_label = ttk.Label(
-        self.insights_frame,
-        text="₹0.00"
-    )
+            stats_frame,
+            text="₹0.00"
+        )
 
         self.top_category_amount_label.grid(
-        row=0,
-        column=3,
-        padx=10,
-        pady=8,
-        sticky="w"
-    )
+            row=0,
+            column=3,
+            padx=8,
+            pady=6,
+            sticky="w"
+        )
 
-    # Savings Rate
+        # ------------------------------------------
+        # Savings Rate
+        # ------------------------------------------
+
         ttk.Label(
-        self.insights_frame,
-        text="Savings Rate:"
-    ).grid(
-        row=1,
-        column=0,
-        padx=10,
-        pady=8,
-        sticky="w"
-    )
+            stats_frame,
+            text="Savings Rate:",
+            font=("Arial", 10, "bold")
+        ).grid(
+            row=1,
+            column=0,
+            padx=8,
+            pady=6,
+            sticky="w"
+        )
 
         self.savings_rate_label = ttk.Label(
-        self.insights_frame,
-        text="0.00%"
-    )
+            stats_frame,
+            text="0.00%"
+        )
 
         self.savings_rate_label.grid(
-        row=1,
-        column=1,
-        padx=10,
-        pady=8,
-        sticky="w"
-    )
+            row=1,
+            column=1,
+            padx=8,
+            pady=6,
+            sticky="w"
+        )
 
-    # Average Expense
+        # ------------------------------------------
+        # Average Expense
+        # ------------------------------------------
+
         ttk.Label(
-        self.insights_frame,
-        text="Average Expense:"
-    ).grid(
-        row=1,
-        column=2,
-        padx=10,
-        pady=8,
-        sticky="w"
-    )
+            stats_frame,
+            text="Average Expense:",
+            font=("Arial", 10, "bold")
+        ).grid(
+            row=1,
+            column=2,
+            padx=8,
+            pady=6,
+            sticky="w"
+        )
 
         self.average_expense_label = ttk.Label(
-        self.insights_frame,
-        text="₹0.00"
-    )
+            stats_frame,
+            text="₹0.00"
+        )
 
         self.average_expense_label.grid(
-        row=1,
-        column=3,
-        padx=10,
-        pady=8,
-        sticky="w"
-    )
+            row=1,
+            column=3,
+            padx=8,
+            pady=6,
+            sticky="w"
+        )
 
-    # Expense Count
+        # ------------------------------------------
+        # Number of Expenses
+        # ------------------------------------------
+
         ttk.Label(
-        self.insights_frame,
-        text="Number of Expenses:"
-    ).grid(
-        row=2,
-        column=0,
-        padx=10,
-        pady=8,
-        sticky="w"
-    )
+            stats_frame,
+            text="Number of Expenses:",
+            font=("Arial", 10, "bold")
+        ).grid(
+            row=2,
+            column=0,
+            padx=8,
+            pady=6,
+            sticky="w"
+        )
 
         self.expense_count_label = ttk.Label(
-        self.insights_frame,
-        text="0"
-    )
+            stats_frame,
+            text="0"
+        )
 
         self.expense_count_label.grid(
-        row=2,
-        column=1,
-        padx=10,
-        pady=8,
-        sticky="w"
-    )    
+            row=2,
+            column=1,
+            padx=8,
+            pady=6,
+            sticky="w"
+        )
 
-        # Financial Health Score
+        # ==========================================
+        # RIGHT SIDE - FINANCIAL HEALTH
+        # ==========================================
         health_frame = ttk.LabelFrame(
             self.insights_frame,
             text="Financial Health",
-            padding=15
+            padding=6
         )
+
         health_frame.grid(
-            row=3,
-            column=0,
-            columnspan=2,
-            padx=10,
-            pady=10,
-            sticky="ew"
+            row=0,
+            column=1,
+            padx=(5, 8),
+            pady=3,
+            sticky="nsew"
         )
+
+        # Make the health section compact
+        health_frame.columnconfigure(0, weight=1)
+
+
+        # ------------------------------------------
+        # Score
+        # ------------------------------------------
 
         self.health_score_label = ttk.Label(
             health_frame,
             text="0/100",
-            font=("Arial", 24, "bold")
+            font=("Arial", 18, "bold")
         )
-        self.health_score_label.pack(pady=(5, 2))
+
+        self.health_score_label.grid(
+            row=0,
+            column=0,
+            pady=(0, 1)
+        )
+
+
+        # ------------------------------------------
+        # Status
+        # ------------------------------------------
 
         self.health_status_label = ttk.Label(
             health_frame,
             text="Add transactions to calculate your score.",
-            font=("Arial", 11, "bold")
+            font=("Arial", 9, "bold")
         )
-        self.health_status_label.pack(pady=2)
+
+        self.health_status_label.grid(
+            row=1,
+            column=0,
+            pady=1
+        )
+
+
+        # ------------------------------------------
+        # Health Message
+        # ------------------------------------------
 
         self.health_message_label = ttk.Label(
             health_frame,
             text="",
-            font=("Arial", 10),
-            justify="left"
+            font=("Arial", 8),
+            justify="center",
+            wraplength=280
         )
-        self.health_message_label.pack(pady=5)
 
+        self.health_message_label.grid(
+            row=2,
+            column=0,
+            padx=5,
+            pady=(2, 0)
+        )
     # ========================================================
     # INPUT SECTION
     # ========================================================
@@ -701,6 +872,7 @@ class FinanceTracker:
         )
 
         # Date
+
         tk.Label(
             container,
             text="Date"
@@ -728,6 +900,7 @@ class FinanceTracker:
         )
 
         # Type
+
         tk.Label(
             container,
             text="Type"
@@ -744,7 +917,9 @@ class FinanceTracker:
             width=12
         )
 
-        self.type_combo.set("Expense")
+        self.type_combo.set(
+            "Expense"
+        )
 
         self.type_combo.grid(
             row=1,
@@ -753,6 +928,7 @@ class FinanceTracker:
         )
 
         # Category
+
         tk.Label(
             container,
             text="Category"
@@ -768,7 +944,9 @@ class FinanceTracker:
             width=16
         )
 
-        self.category_combo.set("Food")
+        self.category_combo.set(
+            "Food"
+        )
 
         self.category_combo.grid(
             row=1,
@@ -777,6 +955,7 @@ class FinanceTracker:
         )
 
         # Description
+
         tk.Label(
             container,
             text="Description"
@@ -798,6 +977,7 @@ class FinanceTracker:
         )
 
         # Amount
+
         tk.Label(
             container,
             text="Amount (₹)"
@@ -818,204 +998,209 @@ class FinanceTracker:
             padx=5
         )
 
-        # Add button
-        add_button = ttk.Button(
+        # Add
+
+        ttk.Button(
             container,
             text="Add Transaction",
             command=self.add_transaction
-        )
-
-        add_button.grid(
+        ).grid(
             row=1,
             column=5,
             padx=10
         )
 
-        # Delete button
-        delete_button = ttk.Button(
+        # Delete
+
+        ttk.Button(
             container,
             text="Delete Selected",
             command=self.delete_transaction
-        )
-
-        delete_button.grid(
+        ).grid(
             row=1,
             column=6,
             padx=5
         )
 
         # Charts
-        charts_button = ttk.Button(
+
+        ttk.Button(
             container,
             text="View Charts",
             command=self.show_charts
-        )
-
-        charts_button.grid(
+        ).grid(
             row=1,
             column=7,
             padx=5
         )
 
-        # CSV
-        export_button = ttk.Button(
+        # Export
+
+        ttk.Button(
             container,
             text="Export CSV",
             command=self.export_csv
-        )
-
-        export_button.grid(
+        ).grid(
             row=1,
             column=8,
             padx=5
         )
 
-        import_button = ttk.Button(
+        # Import
+
+        ttk.Button(
             container,
             text="Import CSV",
             command=self.import_csv
-        )
-
-        import_button.grid(
+        ).grid(
             row=1,
             column=9,
             padx=5
         )
 
+    # ========================================================
+    # FILTER SECTION
+    # ========================================================
+
     def create_filter_section(self):
 
-     container = tk.LabelFrame(
-        self.root,
-        text="Search & Filter Transactions",
-        font=("Arial", 11, "bold"),
-        padx=10,
-        pady=8
-    )
+        container = tk.LabelFrame(
+            self.root,
+            text="Search & Filter Transactions",
+            font=("Arial", 11, "bold"),
+            padx=10,
+            pady=8
+        )
 
-     container.pack(
-        fill="x",
-        padx=20,
-        pady=5
-    )
+        container.pack(
+            fill="x",
+            padx=20,
+            pady=5
+        )
 
-    # Search
-     tk.Label(
-        container,
-        text="Search"
-    ).grid(
-        row=0,
-        column=0,
-        padx=5
-    )
+        # Search
 
-     self.search_entry = ttk.Entry(
-        container,
-        width=22
-    )
+        tk.Label(
+            container,
+            text="Search"
+        ).grid(
+            row=0,
+            column=0,
+            padx=5
+        )
 
-     self.search_entry.grid(
-        row=0,
-        column=1,
-        padx=5
-    )
+        self.search_entry = ttk.Entry(
+            container,
+            width=22
+        )
 
-    # Type filter
-     tk.Label(
-        container,
-        text="Type"
-    ).grid(
-        row=0,
-        column=2,
-        padx=5
-    )
+        self.search_entry.grid(
+            row=0,
+            column=1,
+            padx=5
+        )
 
-     self.filter_type = ttk.Combobox(
-        container,
-        values=["All", "Income", "Expense"],
-        state="readonly",
-        width=12
-    )
+        # Type
 
-     self.filter_type.set("All")
+        tk.Label(
+            container,
+            text="Type"
+        ).grid(
+            row=0,
+            column=2,
+            padx=5
+        )
 
-     self.filter_type.grid(
-        row=0,
-        column=3,
-        padx=5
-    )
+        self.filter_type = ttk.Combobox(
+            container,
+            values=["All", "Income", "Expense"],
+            state="readonly",
+            width=12
+        )
 
-    # Category filter
-     tk.Label(
-        container,
-        text="Category"
-    ).grid(
-        row=0,
-        column=4,
-        padx=5
-    )
+        self.filter_type.set(
+            "All"
+        )
 
-     self.filter_category = ttk.Combobox(
-        container,
-        values=["All"] + CATEGORIES,
-        state="readonly",
-        width=16
-    )
+        self.filter_type.grid(
+            row=0,
+            column=3,
+            padx=5
+        )
 
-     self.filter_category.set("All")
+        # Category
 
-     self.filter_category.grid(
-        row=0,
-        column=5,
-        padx=5
-    )
+        tk.Label(
+            container,
+            text="Category"
+        ).grid(
+            row=0,
+            column=4,
+            padx=5
+        )
 
-    # Date filter
-     tk.Label(
-        container,
-        text="Date"
-    ).grid(
-        row=0,
-        column=6,
-        padx=5
-    )
+        self.filter_category = ttk.Combobox(
+            container,
+            values=["All"] + CATEGORIES,
+            state="readonly",
+            width=16
+        )
 
-     self.filter_date = ttk.Entry(
-        container,
-        width=13
-    )
+        self.filter_category.set(
+            "All"
+        )
 
-     self.filter_date.grid(
-        row=0,
-        column=7,
-        padx=5
-    )
+        self.filter_category.grid(
+            row=0,
+            column=5,
+            padx=5
+        )
 
-    # Apply button
-     apply_button = ttk.Button(
-     container,
-        text="Apply Filters",
-        command=self.apply_filters
-    )
+        # Date
 
-     apply_button.grid(
-        row=0,
-        column=8,
-        padx=5
-    )
+        tk.Label(
+            container,
+            text="Date"
+        ).grid(
+            row=0,
+            column=6,
+            padx=5
+        )
 
-    # Clear button
-     clear_button = ttk.Button(
-        container,
-        text="Clear Filters",
-        command=self.clear_filters
-    )
+        self.filter_date = ttk.Entry(
+            container,
+            width=13
+        )
 
-     clear_button.grid(
-        row=0,
-        column=9,
-        padx=5
-    )
+        self.filter_date.grid(
+            row=0,
+            column=7,
+            padx=5
+        )
 
+        # Apply
+
+        ttk.Button(
+            container,
+            text="Apply Filters",
+            command=self.apply_filters
+        ).grid(
+            row=0,
+            column=8,
+            padx=5
+        )
+
+        # Clear
+
+        ttk.Button(
+            container,
+            text="Clear Filters",
+            command=self.clear_filters
+        ).grid(
+            row=0,
+            column=9,
+            padx=5
+        )
 
     # ========================================================
     # TRANSACTION TABLE
@@ -1023,7 +1208,10 @@ class FinanceTracker:
 
     def create_transaction_table(self):
 
-        frame = tk.Frame(self.root)
+        frame = tk.Frame(
+            self.root
+        )
+
         frame.pack(
             fill="both",
             expand=True,
@@ -1044,7 +1232,7 @@ class FinanceTracker:
             frame,
             columns=columns,
             show="headings",
-            height=8
+            height=6
         )
 
         headings = {
@@ -1090,15 +1278,14 @@ class FinanceTracker:
 
         self.tree.pack(
             side="left",
-            fill="x",
-            expand=False
+            fill="both",
+            expand=True
         )
 
         scrollbar.pack(
             side="right",
             fill="y"
         )
-
 
     # ========================================================
     # FILTER FUNCTIONS
@@ -1107,83 +1294,118 @@ class FinanceTracker:
     def apply_filters(self):
 
         search_text = self.search_entry.get().strip().lower()
+
         selected_type = self.filter_type.get()
+
         selected_category = self.filter_category.get()
+
         selected_date = self.filter_date.get().strip()
 
         filtered_transactions = []
 
         for transaction in self.transactions:
 
-            # Search filter
+            searchable_text = (
+                transaction.get("description", "")
+                + " "
+                + transaction.get("category", "")
+            ).lower()
+
             if search_text:
-                searchable_text = (
-                    transaction["description"] + " " +
-                    transaction["category"]
-                ).lower()
 
                 if search_text not in searchable_text:
                     continue
 
-            # Type filter
             if selected_type != "All":
-                if transaction["type"] != selected_type:
+
+                if transaction.get("type") != selected_type:
                     continue
 
-            # Category filter
             if selected_category != "All":
-                if transaction["category"] != selected_category:
+
+                if transaction.get("category") != selected_category:
                     continue
 
-            # Date filter
             if selected_date:
-                if transaction["date"] != selected_date:
+
+                if transaction.get("date") != selected_date:
                     continue
 
-            filtered_transactions.append(transaction)
+            filtered_transactions.append(
+                transaction
+            )
 
-        self.display_transactions(filtered_transactions)
-
+        self.display_transactions(
+            filtered_transactions
+        )
 
     def clear_filters(self):
 
-        self.search_entry.delete(0, tk.END)
+        self.search_entry.delete(
+            0,
+            tk.END
+        )
 
-        self.filter_type.set("All")
+        self.filter_type.set(
+            "All"
+        )
 
-        self.filter_category.set("All")
+        self.filter_category.set(
+            "All"
+        )
 
-        self.filter_date.delete(0, tk.END)
+        self.filter_date.delete(
+            0,
+            tk.END
+        )
 
         self.refresh_table()
 
-
-    def display_transactions(self, transactions):
+    def display_transactions(
+        self,
+        transactions
+        ):
 
         for item in self.tree.get_children():
-            self.tree.delete(item)
+
+            self.tree.delete(
+                item
+            )
 
         sorted_transactions = sorted(
             transactions,
-            key=lambda x: x["date"],
+            key=lambda x: x.get("date", ""),
             reverse=True
         )
 
         for transaction in sorted_transactions:
 
+            try:
+
+                amount = float(
+                    transaction.get(
+                        "amount",
+                        0
+                    )
+                )
+
+            except (ValueError, TypeError):
+
+                amount = 0.0
+
             self.tree.insert(
                 "",
                 "end",
                 values=(
-                    transaction["id"],
-                    transaction["date"],
-                    transaction["type"],
-                    transaction["category"],
-                    transaction["description"],
-                    f"₹{float(transaction['amount']):,.2f}"
+                    transaction.get("id", ""),
+                    transaction.get("date", ""),
+                    transaction.get("type", ""),
+                    transaction.get("category", ""),
+                    transaction.get("description", ""),
+                    f"₹{amount:,.2f}"
                 )
             )
-    
+
     # ========================================================
     # ADD TRANSACTION
     # ========================================================
@@ -1191,47 +1413,72 @@ class FinanceTracker:
     def add_transaction(self):
 
         date = self.date_entry.get().strip()
+
         transaction_type = self.type_combo.get()
+
         category = self.category_combo.get().strip()
+
         description = self.description_entry.get().strip()
+
         amount = self.amount_entry.get().strip()
 
         # Validate date
+
         try:
-            datetime.strptime(date, "%Y-%m-%d")
+
+            datetime.strptime(
+                date,
+                "%Y-%m-%d"
+            )
+
         except ValueError:
+
             messagebox.showerror(
                 "Invalid Date",
                 "Please enter date in YYYY-MM-DD format."
             )
+
             return
 
         # Validate amount
+
         try:
-            amount_value = float(amount)
+
+            amount_value = float(
+                amount
+            )
 
             if amount_value <= 0:
                 raise ValueError
 
         except ValueError:
+
             messagebox.showerror(
                 "Invalid Amount",
                 "Please enter a valid positive amount."
             )
+
             return
 
+        # Validate category
+
         if not category:
+
             messagebox.showerror(
                 "Missing Category",
                 "Please enter a category."
             )
+
             return
 
         if not description:
+
             description = "No description"
 
         transaction = {
-            "id": generate_id(self.transactions),
+            "id": generate_id(
+                self.transactions
+            ),
             "date": date,
             "type": transaction_type,
             "category": category,
@@ -1239,11 +1486,16 @@ class FinanceTracker:
             "amount": f"{amount_value:.2f}"
         }
 
-        self.transactions.append(transaction)
+        self.transactions.append(
+            transaction
+        )
 
-        save_transactions(self.transactions)
+        save_transactions(
+            self.transactions
+        )
 
         self.clear_inputs()
+
         self.refresh_all()
 
         self.check_budget_warning()
@@ -1262,10 +1514,12 @@ class FinanceTracker:
         selected = self.tree.selection()
 
         if not selected:
+
             messagebox.showwarning(
                 "No Selection",
                 "Please select a transaction to delete."
             )
+
             return
 
         confirm = messagebox.askyesno(
@@ -1276,55 +1530,27 @@ class FinanceTracker:
         if not confirm:
             return
 
-        item = self.tree.item(selected[0])
+        item = self.tree.item(
+            selected[0]
+        )
 
-        transaction_id = item["values"][0]
+        transaction_id = str(
+            item["values"][0]
+        )
 
         self.transactions = [
             transaction
             for transaction in self.transactions
-            if transaction["id"] != str(transaction_id)
+            if str(
+                transaction.get("id", "")
+            ) != transaction_id
         ]
 
-        save_transactions(self.transactions)
-
-        self.refresh_all()
-
-    # ========================================================
-    # SET BUDGET
-    # ========================================================
-
-    def set_budget(self):
-
-        budget = self.budget_entry.get().strip()
-
-        try:
-            budget_value = float(budget)
-
-            if budget_value <= 0:
-                raise ValueError
-
-        except ValueError:
-
-            messagebox.showerror(
-                "Invalid Budget",
-                "Please enter a valid positive budget amount."
-            )
-
-            return
-
-        save_budget(budget_value)
-
-        self.budget_value = budget_value
-
-        self.budget_label.config(
-            text=f"₹{budget_value:,.2f}"
+        save_transactions(
+            self.transactions
         )
 
-        messagebox.showinfo(
-            "Budget Saved",
-            "Monthly budget saved successfully."
-        )    
+        self.refresh_all()
 
     # ========================================================
     # CLEAR INPUTS
@@ -1357,242 +1583,441 @@ class FinanceTracker:
     # ========================================================
 
     def calculate_totals(self):
+            """Calculate total income, expenses, and savings."""
 
-        total_income = 0
-        total_expense = 0
+            total_income = 0.0
+            total_expense = 0.0
+
+            for transaction in self.transactions:
+
+                try:
+                    amount = float(transaction["amount"])
+                except (ValueError, TypeError, KeyError):
+                 continue
+
+                if transaction["type"] == "Income":
+                   total_income += amount
+
+                elif transaction["type"] == "Expense":
+                    total_expense += amount
+
+            savings = total_income - total_expense
+
+            return total_income, total_expense, savings
+
+
+    def calculate_insights(self):
+        """Calculate financial insights from transactions."""
+
+        if not self.transactions:
+            return {
+                "top_category": "No data",
+                "top_category_amount": 0.0,
+                "savings_rate": 0.0,
+                "average_expense": 0.0,
+                "expense_count": 0
+            }
+
+        total_income = 0.0
+        total_expense = 0.0
+        expense_count = 0
+
+        # IMPORTANT: category_totals belongs HERE
+        category_totals = {}
 
         for transaction in self.transactions:
 
-            amount = float(transaction["amount"])
+            transaction_type = str(
+                transaction.get("type", "")
+            ).strip().lower()
 
-            if transaction["type"] == "Income":
+            try:
+                amount = float(
+                    transaction.get("amount", 0)
+                )
+            except (ValueError, TypeError):
+                amount = 0.0
+
+            if transaction_type == "income":
+
                 total_income += amount
 
-            elif transaction["type"] == "Expense":
+            elif transaction_type == "expense":
+
                 total_expense += amount
+                expense_count += 1
 
-        savings = total_income - total_expense
+                category = str(
+                    transaction.get("category", "Other")
+                ).strip()
 
-        return total_income, total_expense, savings
-    
-    def calculate_insights(self):
-         """Calculate financial insights from transactions."""
+                if not category:
+                    category = "Other"
 
-         if not self.transactions:
-             return {
-                "top_category": "No data",
-                "top_category_amount": 0,
-                "savings_rate": 0,
-                "average_expense": 0,
-                "expense_count": 0
-             }
+                category_totals[category] = (
+                    category_totals.get(category, 0.0)
+                    + amount
+                )
 
-         total_income = 0.0
-         total_expense = 0.0
-         expense_count = 0
-         category_totals = {}
+        # Find top spending category
+        if category_totals:
 
-         for transaction in self.transactions:
-
-             transaction_type = str(
-             transaction.get("type", "")
-             ).strip().lower()
-
-             try:
-                   amount = float(transaction.get("amount", 0))
-             except (ValueError, TypeError):
-                   amount = 0.0
-
-             if transaction_type == "income":
-                total_income += amount
-
-             elif transaction_type == "expense":
-                  total_expense += amount
-                  expense_count += 1
-
-             category = str(
-                transaction.get("category", "Other")
-            ).strip()
-
-             if not category:
-                category = "Other"
-
-             category_totals[category] = (
-                category_totals.get(category, 0) + amount
-            )
-
-
-             if category_totals:
-                top_category = max(
+            top_category = max(
                 category_totals,
                 key=category_totals.get
-        )
+            )
 
-             top_category_amount = category_totals[top_category]
-         else:
-             top_category = "No expenses"
-             top_category_amount = 0.0
+            top_category_amount = category_totals[
+                top_category
+            ]
 
-         # Calculate savings rate
-         if total_income > 0:
+        else:
+
+            top_category = "No expenses"
+            top_category_amount = 0.0
+
+        # Calculate savings rate
+        if total_income > 0:
+
             savings = total_income - total_expense
-            savings_rate = (savings / total_income) * 100
-         else:
+
+            savings_rate = (
+                savings / total_income
+            ) * 100
+
+        else:
+
             savings_rate = 0.0
 
-         # Calculate average expense
-         if expense_count > 0:
-            average_expense = total_expense / expense_count
-         else:
+        # Calculate average expense
+        if expense_count > 0:
+
+            average_expense = (
+                total_expense / expense_count
+            )
+
+        else:
+
             average_expense = 0.0
 
-         return {
+        return {
             "top_category": top_category,
             "top_category_amount": top_category_amount,
             "savings_rate": savings_rate,
             "average_expense": average_expense,
             "expense_count": expense_count
-    }
-
-    def calculate_health_score(self):
-         """Calculate an overall financial health score out of 100."""
-
-         transactions = self.transactions
-
-         total_income = sum(
-             float(t["amount"])
-             for t in transactions
-             if t["type"] == "Income"
-         )         
-
-         total_expenses = sum(
-             float(t["amount"])
-             for t in transactions
-             if t["type"] == "Expense"
-        )
-
-          # No financial data
-         if total_income <= 0:
-             return {
-                 "score": 0,
-                 "status": "Add income to calculate your score.",
-                 "messages": []
         }
 
-         savings = total_income - total_expenses
-         savings_rate = (savings / total_income) * 100
+        # ========================================================
+        # FINANCIAL HEALTH SCORE
+        # ========================================================
 
-         score = 50
-         messages = []
+    def calculate_health_score(self):
+        """Calculate an overall financial health score out of 100."""
 
-         # Savings rate
-         if savings_rate >= 30:
-             score += 25
-             messages.append("✓ Excellent savings rate")
-         elif savings_rate >= 20:
-            score += 20
-            messages.append("✓ Good savings rate")
-         elif savings_rate >= 10:
-            score += 10
-            messages.append("⚠ Try to increase your savings")
-         else:
-            score -= 10
-            messages.append("⚠ Your savings rate is low")
+        total_income = 0.0
 
-         # Expense vs income
-         expense_ratio = (total_expenses / total_income) * 100
-
-         if expense_ratio <= 50:
-            score += 15
-            messages.append("✓ Expenses are well controlled")
-         elif expense_ratio <= 70:
-            score += 10
-            messages.append("✓ Expenses are under control")
-         elif expense_ratio <= 90:
-            messages.append("⚠ Expenses are getting high")
-         else:
-            score -= 15
-            messages.append("⚠ Expenses are very high")
-
-
-         budget = getattr(self, "budget_value", 0)
-         if budget and budget > 0:
-            if total_expenses <= budget:
-                score += 10
-                messages.append("✓ You are within your budget")
-         else:
-             score -= 10
-             messages.append("⚠ You have exceeded your budget")
-
-         # Keep score between 0 and 100
-         score = max(0, min(100, score))
-
-         if score >= 80:
-            status = "Excellent 🎉"
-         elif score >= 65:
-            status = "Good 👍"
-         elif score >= 50:
-            status = "Fair 🙂"
-         else:
-            status = "Needs Improvement ⚠️"
-
-         return {
-            "score": score,
-            "status": status,
-            "messages": messages
-    }
-
-    # ========================================================
-    # BUDGET CALCULATIONS
-    # ========================================================
-
-    def calculate_budget_status(self):
-
-        total_expenses = 0
+        total_expenses = 0.0
 
         for transaction in self.transactions:
 
-            if transaction["type"] == "Expense":
+            try:
 
-                total_expenses += float(
-                    transaction["amount"]
+                amount = float(
+                    transaction.get(
+                        "amount",
+                        0
+                    )
                 )
+
+            except (ValueError, TypeError):
+
+                continue
+
+            transaction_type = str(
+                transaction.get(
+                    "type",
+                    ""
+                )
+            ).strip().lower()
+
+            if transaction_type == "income":
+
+                total_income += amount
+
+            elif transaction_type == "expense":
+
+                total_expenses += amount
+
+        if total_income <= 0:
+
+            return {
+                "score": 0,
+                "status": "Add income to calculate your score.",
+                "messages": []
+            }
+
+        savings = (
+            total_income
+            - total_expenses
+        )
+
+        savings_rate = (
+            savings
+            / total_income
+        ) * 100
+
+        score = 50
+
+        messages = []
+
+        # Savings rate
+
+        if savings_rate >= 30:
+
+            score += 25
+
+            messages.append(
+                "✓ Excellent savings rate"
+            )
+
+        elif savings_rate >= 20:
+
+            score += 20
+
+            messages.append(
+                "✓ Good savings rate"
+            )
+
+        elif savings_rate >= 10:
+
+            score += 10
+
+            messages.append(
+                "⚠ Try to increase your savings"
+            )
+
+        else:
+
+            score -= 10
+
+            messages.append(
+                "⚠ Your savings rate is low"
+            )
+
+        # Expense ratio
+
+        expense_ratio = (
+            total_expenses
+            / total_income
+        ) * 100
+
+        if expense_ratio <= 50:
+
+            score += 15
+
+            messages.append(
+                "✓ Expenses are well controlled"
+            )
+
+        elif expense_ratio <= 70:
+
+            score += 10
+
+            messages.append(
+                "✓ Expenses are under control"
+            )
+
+        elif expense_ratio <= 90:
+
+            messages.append(
+                "⚠ Expenses are getting high"
+            )
+
+        else:
+
+            score -= 15
+
+            messages.append(
+                "⚠ Expenses are very high"
+            )
+
+        # Budget
 
         budget = self.budget_value
 
-        remaining = budget - total_expenses
+        if budget > 0:
+
+            _, monthly_spent, _, _ = (
+                self.calculate_budget_status()
+            )
+
+            if monthly_spent <= budget:
+
+                score += 10
+
+                messages.append(
+                    "✓ You are within your budget"
+                )
+
+            else:
+
+                score -= 10
+
+                messages.append(
+                    "⚠ You have exceeded your budget"
+                )
+
+        else:
+
+            messages.append(
+                "ℹ Set a budget to include budget health"
+            )
+
+        # Keep score between 0 and 100
+
+        score = max(
+            0,
+            min(
+                100,
+                score
+            )
+        )
+
+        # Status
+
+        if score >= 80:
+
+            status = "Excellent 🎉"
+
+        elif score >= 65:
+
+            status = "Good 👍"
+
+        elif score >= 50:
+
+            status = "Fair 🙂"
+
+        else:
+
+            status = "Needs Improvement ⚠️"
+
+        return {
+            "score": score,
+            "status": status,
+            "messages": messages
+        }
+
+        # ========================================================
+        # BUDGET CALCULATIONS
+        # ========================================================
+
+    def calculate_budget_status(self):
+
+        current_month = datetime.now().strftime(
+            "%Y-%m"
+        )
+
+        total_expenses = 0.0
+
+        for transaction in self.transactions:
+
+            if transaction.get("type") != "Expense":
+                continue
+
+            transaction_date = transaction.get(
+                "date",
+                ""
+            )
+
+            if not transaction_date.startswith(
+                current_month
+            ):
+                continue
+
+            try:
+
+                total_expenses += float(
+                    transaction.get(
+                        "amount",
+                        0
+                    )
+                )
+
+            except (ValueError, TypeError):
+
+                pass
+
+        budget = self.budget_value
+
+        remaining = (
+            budget
+            - total_expenses
+        )
 
         if budget > 0:
+
             percentage = (
-                total_expenses / budget
+                total_expenses
+                / budget
             ) * 100
+
         else:
-            percentage = 0
 
-        return budget, total_expenses, remaining, percentage
+            percentage = 0.0
 
-    # ========================================================
-    # MONTHLY TOTALS
-    # ========================================================
+        return (
+            budget,
+            total_expenses,
+            remaining,
+            percentage
+        )
+
+        # ========================================================
+        # MONTHLY TOTALS
+        # ========================================================
 
     def calculate_monthly_totals(self):
 
         monthly = defaultdict(
             lambda: {
-                "income": 0,
-                "expense": 0
+                "income": 0.0,
+                "expense": 0.0
             }
         )
 
         for transaction in self.transactions:
 
-            month = transaction["date"][:7]
-            amount = float(transaction["amount"])
+            date = transaction.get(
+                "date",
+                ""
+            )
 
-            if transaction["type"] == "Income":
+            month = date[:7]
+
+            try:
+
+                amount = float(
+                    transaction.get(
+                        "amount",
+                        0
+                    )
+                )
+
+            except (ValueError, TypeError):
+
+                continue
+
+            if transaction.get(
+                "type"
+            ) == "Income":
+
                 monthly[month]["income"] += amount
 
-            else:
+            elif transaction.get(
+                "type"
+            ) == "Expense":
+
                 monthly[month]["expense"] += amount
 
         return monthly
@@ -1604,13 +2029,22 @@ class FinanceTracker:
     def refresh_all(self):
 
         self.refresh_dashboard()
+
         self.refresh_budget()
+
         self.refresh_insights()
+
         self.refresh_table()
+
+    # ========================================================
+    # REFRESH DASHBOARD
+    # ========================================================
 
     def refresh_dashboard(self):
 
-        income, expense, savings = self.calculate_totals()
+        income, expense, savings = (
+            self.calculate_totals()
+        )
 
         self.income_card.value_label.config(
             text=f"₹{income:,.2f}"
@@ -1625,7 +2059,9 @@ class FinanceTracker:
         )
 
         self.transaction_card.value_label.config(
-            text=str(len(self.transactions))
+            text=str(
+                len(self.transactions)
+            )
         )
 
     # ========================================================
@@ -1638,63 +2074,66 @@ class FinanceTracker:
             self.calculate_budget_status()
         )
 
-        # Update budget
         self.budget_label.config(
             text=f"₹{budget:,.2f}"
         )
 
-        # Update spent amount
         self.spent_label.config(
             text=f"₹{spent:,.2f}"
         )
 
-        # Update remaining amount
         self.remaining_label.config(
             text=f"₹{remaining:,.2f}"
         )
 
-        # Update percentage
         self.percentage_label.config(
             text=f"{percentage:.1f}%"
         )
 
-        # Update progress bar
         if budget > 0:
 
-            progress = min(percentage, 100)
-
-            self.budget_progress["value"] = progress
+            self.budget_progress["value"] = min(
+                percentage,
+                100
+            )
 
         else:
 
             self.budget_progress["value"] = 0
 
-    
+    # ========================================================
+    # REFRESH INSIGHTS
+    # ========================================================
+
     def refresh_insights(self):
-        """Update financial insights."""
+        """Update financial insights and health score."""
 
         insights = self.calculate_insights()
 
         self.top_category_label.config(
-        text=insights["top_category"]
-    )
+            text=insights["top_category"]
+        )
 
         self.top_category_amount_label.config(
-        text=f"₹{insights['top_category_amount']:,.2f}"
-    )
+            text=f"₹{insights['top_category_amount']:,.2f}"
+        )
 
         self.savings_rate_label.config(
-        text=f"{insights['savings_rate']:.2f}%"
-    )
+            text=f"{insights['savings_rate']:.2f}%"
+        )
 
         self.average_expense_label.config(
-        text=f"₹{insights['average_expense']:,.2f}"
-    )
+            text=f"₹{insights['average_expense']:,.2f}"
+        )
 
         self.expense_count_label.config(
-        text=str(insights["expense_count"])
-    )
-            # Update financial health score
+            text=str(
+                insights["expense_count"]
+            )
+        )
+
+        # Financial health
+
         health = self.calculate_health_score()
 
         self.health_score_label.config(
@@ -1706,9 +2145,10 @@ class FinanceTracker:
         )
 
         self.health_message_label.config(
-            text="\n".join(health["messages"])
-        )            
-
+            text="\n".join(
+                health["messages"]
+            )
+        )
 
     # ========================================================
     # BUDGET WARNING
@@ -1723,7 +2163,6 @@ class FinanceTracker:
         if budget <= 0:
             return
 
-        # Budget exceeded
         if percentage >= 100:
 
             messagebox.showwarning(
@@ -1734,7 +2173,6 @@ class FinanceTracker:
                 f"Exceeded by: ₹{abs(remaining):,.2f}"
             )
 
-        # 80% warning
         elif percentage >= 80:
 
             messagebox.showwarning(
@@ -1744,37 +2182,21 @@ class FinanceTracker:
                 f"Spent: ₹{spent:,.2f}\n"
                 f"Remaining: ₹{remaining:,.2f}\n"
                 f"Used: {percentage:.1f}%"
-            )        
-
-    def refresh_table(self):
-
-        for item in self.tree.get_children():
-            self.tree.delete(item)
-
-        sorted_transactions = sorted(
-            self.transactions,
-            key=lambda x: x["date"],
-            reverse=True
-        )
-
-        for transaction in sorted_transactions:
-
-            self.tree.insert(
-                "",
-                "end",
-                values=(
-                    transaction["id"],
-                    transaction["date"],
-                    transaction["type"],
-                    transaction["category"],
-                    transaction["description"],
-                    f"₹{float(transaction['amount']):,.2f}"
-                )
             )
 
     # ========================================================
-    # CATEGORY ANALYSIS
+    # REFRESH TABLE
     # ========================================================
+
+    def refresh_table(self):
+
+        self.display_transactions(
+            self.transactions
+        )
+
+        # ========================================================
+        # CATEGORY ANALYSIS
+        # ========================================================
 
     def get_category_totals(self):
 
@@ -1782,14 +2204,37 @@ class FinanceTracker:
 
         for transaction in self.transactions:
 
-            if transaction["type"] == "Expense":
+            if transaction.get(
+                "type"
+            ) != "Expense":
 
-                category = transaction["category"]
-                amount = float(transaction["amount"])
+                continue
 
-                category_totals[category] += amount
+            category = transaction.get(
+                "category",
+                "Other"
+            )
 
-        return dict(category_totals)
+            try:
+
+                amount = float(
+                    transaction.get(
+                        "amount",
+                        0
+                    )
+                )
+
+            except (ValueError, TypeError):
+
+                continue
+
+            category_totals[
+                category
+            ] += amount
+
+        return dict(
+            category_totals
+        )
 
     # ========================================================
     # CHARTS
@@ -1807,21 +2252,31 @@ class FinanceTracker:
             return
 
         self.show_category_chart()
+
         self.show_monthly_chart()
 
     def show_category_chart(self):
 
-        category_totals = self.get_category_totals()
+        category_totals = (
+            self.get_category_totals()
+        )
 
         if not category_totals:
+
             messagebox.showwarning(
                 "No Expense Data",
                 "Add some expenses to view category analysis."
             )
+
             return
 
-        categories = list(category_totals.keys())
-        amounts = list(category_totals.values())
+        categories = list(
+            category_totals.keys()
+        )
+
+        amounts = list(
+            category_totals.values()
+        )
 
         plt.figure(
             figsize=(9, 6)
@@ -1855,12 +2310,16 @@ class FinanceTracker:
 
     def show_monthly_chart(self):
 
-        monthly = self.calculate_monthly_totals()
+        monthly = (
+            self.calculate_monthly_totals()
+        )
 
         if not monthly:
             return
 
-        months = sorted(monthly.keys())
+        months = sorted(
+            monthly.keys()
+        )
 
         income = [
             monthly[month]["income"]
@@ -1872,7 +2331,9 @@ class FinanceTracker:
             for month in months
         ]
 
-        x = range(len(months))
+        x = range(
+            len(months)
+        )
 
         width = 0.35
 
@@ -1969,14 +2430,17 @@ class FinanceTracker:
                 )
 
                 writer.writeheader()
-                writer.writerows(self.transactions)
+
+                writer.writerows(
+                    self.transactions
+                )
 
             messagebox.showinfo(
                 "Export Successful",
                 f"CSV exported successfully:\n{file_path}"
             )
 
-        except Exception as error:
+        except (OSError, csv.Error) as error:
 
             messagebox.showerror(
                 "Export Error",
@@ -2011,12 +2475,18 @@ class FinanceTracker:
                 encoding="utf-8"
             ) as file:
 
-                reader = csv.DictReader(file)
+                reader = csv.DictReader(
+                    file
+                )
 
-                required_fields = set(CSV_HEADERS)
+                required_fields = set(
+                    CSV_HEADERS
+                )
 
                 if not required_fields.issubset(
-                    set(reader.fieldnames or [])
+                    set(
+                        reader.fieldnames or []
+                    )
                 ):
 
                     messagebox.showerror(
@@ -2028,14 +2498,48 @@ class FinanceTracker:
 
                 for row in reader:
 
+                    try:
+
+                        amount = float(
+                            row["amount"]
+                        )
+
+                        if amount <= 0:
+                            continue
+
+                        datetime.strptime(
+                            row["date"],
+                            "%Y-%m-%d"
+                        )
+
+                    except (
+                        ValueError,
+                        TypeError
+                    ):
+
+                        continue
+
+                    if row["type"] not in (
+                        "Income",
+                        "Expense"
+                    ):
+
+                        continue
+
                     imported_transactions.append(
                         {
                             "id": row["id"],
                             "date": row["date"],
                             "type": row["type"],
-                            "category": row["category"],
-                            "description": row["description"],
-                            "amount": row["amount"]
+                            "category": (
+                                row["category"]
+                                or "Other"
+                            ),
+                            "description": (
+                                row["description"]
+                                or "No description"
+                            ),
+                            "amount": f"{amount:.2f}"
                         }
                     )
 
@@ -2043,7 +2547,7 @@ class FinanceTracker:
 
                 messagebox.showwarning(
                     "Empty CSV",
-                    "The selected CSV contains no transactions."
+                    "The selected CSV contains no valid transactions."
                 )
 
                 return
@@ -2057,21 +2561,29 @@ class FinanceTracker:
 
             if choice:
 
-                self.transactions = imported_transactions
+                self.transactions = (
+                    imported_transactions
+                )
 
             else:
 
-                for transaction in imported_transactions:
+                for transaction in (
+                    imported_transactions
+                ):
 
-                    transaction["id"] = generate_id(
-                        self.transactions
+                    transaction["id"] = (
+                        generate_id(
+                            self.transactions
+                        )
                     )
 
                     self.transactions.append(
                         transaction
                     )
 
-            save_transactions(self.transactions)
+            save_transactions(
+                self.transactions
+            )
 
             self.refresh_all()
 
@@ -2080,26 +2592,30 @@ class FinanceTracker:
                 "Transactions imported successfully."
             )
 
-        except Exception as error:
+        except (
+            OSError,
+            csv.Error,
+            KeyError
+        ) as error:
 
             messagebox.showerror(
                 "Import Error",
                 str(error)
             )
 
+
+    # ============================================================
+
 # ============================================================
 # APPLICATION START
 # ============================================================
 
 def main():
-
+    print("MAIN FUNCTION STARTED")
     ensure_data_folder()
-
     root = tk.Tk()
-
-    app = FinanceTracker(root)
-
+    FinanceTracker(root)
     root.mainloop()
 
 if __name__ == "__main__":
-     main()
+    main()
